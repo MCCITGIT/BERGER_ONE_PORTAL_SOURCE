@@ -33,7 +33,7 @@ export function GetODOSApprovalDealers<P, G>(data: ODOSApprovalDealersPayload): 
     return HTTP_POST<P, G>(data, ENDPOINTS.GetODOSApprovalDealers) as Promise<G>;
 }
 
-export function GetODOSApprovalDealersExcel(data: ODOSApprovalDealersPayload): Promise<Blob> {
+export function GetODOSApprovalDealersExcel(data: ODOSApprovalDealersPayload): Promise<any> {
     return HTTP_POST_BLOB(data, ENDPOINTS.GetODOSApprovalDealersExcel);
 }
 

@@ -172,10 +172,42 @@ const buildDealerPayload = (f: FilterState) => {
     };
 };
 
+const FALLBACK_EXCEL_NAME = 'ODOS_Approval_Dealers.xlsx';
+
+const fileNameFromDisposition = (disposition?: string) => {
+    if (!disposition) return '';
+    const utf8Match = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+    if (utf8Match?.[1]) return decodeURIComponent(utf8Match[1].replace(/["']/g, '').trim());
+    const fileNameMatch = disposition.match(/filename\s*=\s*("?)([^";]+)\1/i);
+    if (fileNameMatch?.[2]) return fileNameMatch[2].trim();
+    return '';
+};
+
+const fileNameFromUrl = (url: string) => {
+    try {
+        const path = new URL(url, window.location.origin).pathname;
+        const name = decodeURIComponent(path.split('/').filter(Boolean).pop() || '');
+        return name.includes('.') ? name : '';
+    } catch {
+        const name = decodeURIComponent((url.split('?')[0].split('/').pop() || '').trim());
+        return name.includes('.') ? name : '';
+    }
+};
+
+const fileNameFromJson = (json: any, fileUrl = '') =>
+    json?.fileName ||
+    json?.file_name ||
+    json?.filename ||
+    json?.data?.fileName ||
+    json?.data?.file_name ||
+    json?.data?.filename ||
+    fileNameFromUrl(fileUrl) ||
+    '';
+
 const triggerFileDownload = (href: string, fileName: string) => {
     const link = document.createElement('a');
     link.href = href;
-    link.download = fileName;
+    if (fileName) link.download = fileName;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -295,30 +327,37 @@ const LegalCaseApprovalListScreen = () => {
         setLoading(true);
         try {
             const response: any = await GetODOSApprovalDealersExcel(buildDealerPayload(filters));
-            const fileName = 'ODOS_Approval_Dealers.xlsx';
+            const headers = response?.headers || {};
+            const headerFileName = fileNameFromDisposition(
+                headers['content-disposition'] || headers['Content-Disposition'] || ''
+            );
+            const payload = response?.data ?? response;
 
-            if (response && !(response instanceof Blob)) {
-                if (response?.success === false) {
-                    commonErrorToast(response?.message || 'Failed to export Excel');
+            if (payload && !(payload instanceof Blob) && typeof payload === 'object') {
+                if (payload?.success === false) {
+                    commonErrorToast(payload?.message || 'Failed to export Excel');
                     return;
                 }
                 const fileUrl =
-                    (typeof response?.data === 'string' && response.data) ||
-                    response?.data?.full_url ||
-                    response?.data?.fileUrl ||
-                    response?.data?.file_url ||
+                    (typeof payload?.data === 'string' && payload.data) ||
+                    payload?.data?.full_url ||
+                    payload?.data?.fileUrl ||
+                    payload?.data?.file_url ||
+                    payload?.full_url ||
+                    payload?.fileUrl ||
+                    payload?.file_url ||
                     '';
                 if (!fileUrl) {
-                    commonErrorToast(response?.message || 'Failed to export Excel');
+                    commonErrorToast(payload?.message || 'Failed to export Excel');
                     return;
                 }
-                triggerFileDownload(fileUrl, fileName);
+                triggerFileDownload(fileUrl, headerFileName || fileNameFromJson(payload, fileUrl) || FALLBACK_EXCEL_NAME);
                 return;
             }
 
-            const blob: Blob = response instanceof Blob
-                ? response
-                : new Blob([response], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const blob: Blob = payload instanceof Blob
+                ? payload
+                : new Blob([payload], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 
             if (blob.size === 0) {
                 commonErrorToast('No data found to export');
@@ -336,17 +375,20 @@ const LegalCaseApprovalListScreen = () => {
                     json?.data?.full_url ||
                     json?.data?.fileUrl ||
                     json?.data?.file_url ||
+                    json?.full_url ||
+                    json?.fileUrl ||
+                    json?.file_url ||
                     '';
                 if (!fileUrl) {
                     commonErrorToast(json?.message || 'Failed to export Excel');
                     return;
                 }
-                triggerFileDownload(fileUrl, fileName);
+                triggerFileDownload(fileUrl, headerFileName || fileNameFromJson(json, fileUrl) || FALLBACK_EXCEL_NAME);
                 return;
             }
 
             const objectUrl = window.URL.createObjectURL(blob);
-            triggerFileDownload(objectUrl, fileName);
+            triggerFileDownload(objectUrl, headerFileName || FALLBACK_EXCEL_NAME);
             window.URL.revokeObjectURL(objectUrl);
         } catch {
             commonErrorToast('Failed to export Excel');
