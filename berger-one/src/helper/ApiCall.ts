@@ -8,12 +8,12 @@ export function HTTP_POST<P, G>(formdata: any, endPoint: any): Promise<G> {
     });
 }
 
-export function HTTP_POST_BLOB(formdata: any, endPoint: any): Promise<Blob> {
+export function HTTP_POST_BLOB(formdata: any, endPoint: any): Promise<any> {
     const url = API_ENDPOINT(endPoint);
     return AXIOS_HTTP.post(url, JSON.stringify(formdata), {
         headers: {},
         responseType: 'blob',
-    }) as Promise<Blob>;
+    });
 }
 
 export function Http_Post<G>(endPoint: any): Promise<G> {
