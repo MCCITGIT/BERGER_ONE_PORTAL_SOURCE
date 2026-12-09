@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Select from 'react-select';
 import AnimateHeight from 'react-animate-height';
 import { FiPaperclip } from 'react-icons/fi';
+import { RiFileExcel2Fill } from 'react-icons/ri';
 import { MantineReactTable, useMantineReactTable, type MRT_ColumnDef } from 'mantine-react-table';
 import Swal from 'sweetalert2';
-import { GetODOSApprovalDealers, GetODOSApprovalMasters, SaveODOSLegalAction } from '../../services/api/protectonEpca/Legal/Legal';
+import { GetApplicableTerritory, GetODOSApprovalDealers, GetODOSApprovalDealersExcel, GetODOSApprovalMasters, SaveODOSLegalAction } from '../../services/api/protectonEpca/Legal/Legal';
 import { commonErrorToast, commonSuccessToast } from '../../services/functions/commonToast';
 
 type SelectOption = { value: string; label: string };
@@ -12,6 +13,7 @@ type SelectOption = { value: string; label: string };
 type FilterState = {
     region: string;
     depot: string;
+    terr: string;
     sbl: string;
     month: string;
     year: string;
@@ -52,19 +54,40 @@ type LegalDealerRow = {
 };
 
 const SELECT_PLACEHOLDER: SelectOption = { value: '', label: 'Select' };
+const ALL_OPTION: SelectOption = { value: '', label: 'All' };
 
 const SELECT_MENU_PROPS = {
     menuPortalTarget: typeof document !== 'undefined' ? document.body : undefined,
     menuPosition: 'fixed' as const,
+    className: 'w-full text-sm',
     styles: {
         menuPortal: (base: any) => ({ ...base, zIndex: 9999 }),
         menu: (base: any) => ({ ...base, zIndex: 9999 }),
+        control: (base: any) => ({
+            ...base,
+            minHeight: 38,
+            height: 38,
+        }),
+        valueContainer: (base: any) => ({
+            ...base,
+            height: 38,
+            padding: '0 8px',
+        }),
+        indicatorsContainer: (base: any) => ({
+            ...base,
+            height: 38,
+        }),
+        singleValue: (base: any) => ({
+            ...base,
+            maxWidth: 'calc(100% - 8px)',
+        }),
     },
 };
 
 const defaultFilters = (): FilterState => ({
     region: '',
     depot: '',
+    terr: '',
     sbl: 'ALL',
     month: '',
     year: '',
@@ -86,8 +109,28 @@ const formatAmount = (value: number | string | null | undefined) => {
     if (value === null || value === undefined || value === '') return 'Rs. 0';
     const num = Number(value);
     if (Number.isNaN(num)) return String(value);
-    return `Rs. ${num.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    const abs = Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    return num < 0 ? `- Rs. ${abs}` : `Rs. ${abs}`;
 };
+
+const extractTerritoryOptions = (response: any): SelectOption[] => {
+    const payload = response?.data ?? response;
+    const rows = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.table)
+            ? payload.table
+            : Array.isArray(payload?.territories)
+                ? payload.territories
+                : [];
+    return rows
+        .map((item: any) => ({
+            value: String(item.terr_code ?? item.code ?? item.value ?? ''),
+            label: String(item.terr_name ?? item.name ?? item.label ?? item.terr_code ?? item.code ?? ''),
+        }))
+        .filter((item: SelectOption) => item.value || item.label);
+};
+
+const isAllDepot = (depot: string) => !depot || depot.toUpperCase() === 'ALL';
 
 const DetailCell = ({ title, subtitle }: { title?: string; subtitle?: string }) => (
     <div className="leading-tight py-0.5 break-words">
@@ -110,6 +153,34 @@ const splitDealerSearch = (search: string) => {
     return { dealer_code: '', dealer_name: value };
 };
 
+const buildDealerPayload = (f: FilterState) => {
+    const dealer = splitDealerSearch(f.dealerSearch);
+    return {
+        year: f.year || '',
+        month: f.month || '',
+        region: f.region || '',
+        depot: f.depot || '',
+        terr: f.terr || '',
+        dealerCode: dealer.dealer_code,
+        dealerName: dealer.dealer_name,
+        sbl: f.sbl || '',
+        noticeYn: f.notice_yn || '',
+        noticeYnHo: f.notice_yn_ho || '',
+        fromValue: typeof f.from_value === 'number' ? f.from_value : 0,
+        toValue: typeof f.to_value === 'number' ? f.to_value : 0,
+        statusCode: f.status_code || '',
+    };
+};
+
+const triggerFileDownload = (href: string, fileName: string) => {
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
+
 const LegalCaseApprovalListScreen = () => {
     const [data, setData] = useState<LegalDealerRow[]>([]);
     const [loading, setLoading] = useState(false);
@@ -122,6 +193,7 @@ const LegalCaseApprovalListScreen = () => {
 
     const [regionOptions, setRegionOptions] = useState<SelectOption[]>([SELECT_PLACEHOLDER]);
     const [depotOptions, setDepotOptions] = useState<SelectOption[]>([SELECT_PLACEHOLDER]);
+    const [territoryOptions, setTerritoryOptions] = useState<SelectOption[]>([ALL_OPTION]);
     const [sblOptions, setSblOptions] = useState<SelectOption[]>([{ value: 'ALL', label: 'ALL' }]);
     const [monthOptions, setMonthOptions] = useState<SelectOption[]>([]);
     const [yearOptions, setYearOptions] = useState<SelectOption[]>([]);
@@ -160,23 +232,9 @@ const LegalCaseApprovalListScreen = () => {
 
     const GetDealerListData = async (override?: FilterState) => {
         const f = override ?? filters;
-        const dealer = splitDealerSearch(f.dealerSearch);
         setLoading(true);
         try {
-            const response: any = await GetODOSApprovalDealers({
-                year: f.year || '',
-                month: f.month || '',
-                region: f.region || '',
-                depot: f.depot || '',
-                dealerCode: dealer.dealer_code,
-                dealerName: dealer.dealer_name,
-                sbl: f.sbl || '',
-                noticeYn: f.notice_yn || '',
-                noticeYnHo: f.notice_yn_ho || '',
-                fromValue: typeof f.from_value === 'number' ? f.from_value : 0,
-                toValue: typeof f.to_value === 'number' ? f.to_value : 0,
-                statusCode: f.status_code || '',
-            });
+            const response: any = await GetODOSApprovalDealers(buildDealerPayload(f));
             if (response?.success === false) {
                 setData([]);
                 if (response?.message) commonErrorToast(response.message);
@@ -203,6 +261,7 @@ const LegalCaseApprovalListScreen = () => {
             applyMasters(payload, !!options?.applyDefaultFilters);
 
             if (options?.applyDefaultFilters) {
+                setTerritoryOptions([ALL_OPTION]);
                 const nextFilters: FilterState = {
                     ...defaultFilters(),
                     region: region || '',
@@ -217,7 +276,8 @@ const LegalCaseApprovalListScreen = () => {
                     return;
                 }
             } else {
-                setFilter({ depot: '' });
+                setFilter({ depot: '', terr: '' });
+                setTerritoryOptions([ALL_OPTION]);
             }
         } catch {
             commonErrorToast('Failed to load filter masters');
@@ -231,6 +291,70 @@ const LegalCaseApprovalListScreen = () => {
         GetDealerListData();
     };
 
+    const handleExportExcel = async () => {
+        setLoading(true);
+        try {
+            const response: any = await GetODOSApprovalDealersExcel(buildDealerPayload(filters));
+            const fileName = 'ODOS_Approval_Dealers.xlsx';
+
+            if (response && !(response instanceof Blob)) {
+                if (response?.success === false) {
+                    commonErrorToast(response?.message || 'Failed to export Excel');
+                    return;
+                }
+                const fileUrl =
+                    (typeof response?.data === 'string' && response.data) ||
+                    response?.data?.full_url ||
+                    response?.data?.fileUrl ||
+                    response?.data?.file_url ||
+                    '';
+                if (!fileUrl) {
+                    commonErrorToast(response?.message || 'Failed to export Excel');
+                    return;
+                }
+                triggerFileDownload(fileUrl, fileName);
+                return;
+            }
+
+            const blob: Blob = response instanceof Blob
+                ? response
+                : new Blob([response], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+            if (blob.size === 0) {
+                commonErrorToast('No data found to export');
+                return;
+            }
+
+            if (blob.type && blob.type.includes('application/json')) {
+                const json = JSON.parse(await blob.text());
+                if (json?.success === false) {
+                    commonErrorToast(json?.message || 'Failed to export Excel');
+                    return;
+                }
+                const fileUrl =
+                    (typeof json?.data === 'string' && json.data) ||
+                    json?.data?.full_url ||
+                    json?.data?.fileUrl ||
+                    json?.data?.file_url ||
+                    '';
+                if (!fileUrl) {
+                    commonErrorToast(json?.message || 'Failed to export Excel');
+                    return;
+                }
+                triggerFileDownload(fileUrl, fileName);
+                return;
+            }
+
+            const objectUrl = window.URL.createObjectURL(blob);
+            triggerFileDownload(objectUrl, fileName);
+            window.URL.revokeObjectURL(objectUrl);
+        } catch {
+            commonErrorToast('Failed to export Excel');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const handleReset = () => {
         const resetValues: FilterState = {
             ...defaultFilters(),
@@ -240,7 +364,33 @@ const LegalCaseApprovalListScreen = () => {
             status_code: statusOptions[0]?.value || 'ALL',
         };
         setFilters(resetValues);
+        setTerritoryOptions([ALL_OPTION]);
         GetMastersData('', { applyDefaultFilters: true, search: true });
+    };
+
+    const GetTerritoryData = async (depot: string) => {
+        if (isAllDepot(depot)) {
+            setTerritoryOptions([ALL_OPTION]);
+            return;
+        }
+        setLoading(true);
+        try {
+            const response: any = await GetApplicableTerritory({ depot_code: depot });
+            if (response?.success === false) {
+                setTerritoryOptions([ALL_OPTION]);
+                if (response?.message) commonErrorToast(response.message);
+                return;
+            }
+            const options = extractTerritoryOptions(response).filter(
+                (item) => item.value && item.value.toUpperCase() !== 'ALL' && item.label.toUpperCase() !== 'ALL'
+            );
+            setTerritoryOptions([ALL_OPTION, ...options]);
+        } catch {
+            setTerritoryOptions([ALL_OPTION]);
+            commonErrorToast('Failed to load territories');
+        } finally {
+            setLoading(false);
+        }
     };
 
     const reviewHoOptions = useMemo(
@@ -345,18 +495,6 @@ const LegalCaseApprovalListScreen = () => {
                 Cell: ({ row }) => <DetailCell title={row.original.terr_name} />,
             },
             {
-                accessorKey: 'depot_manager_name',
-                header: 'Depot Manager',
-                size: 100,
-                minSize: 80,
-                Cell: ({ row }) => (
-                    <DetailCell
-                        title={row.original.depot_manager_name}
-                        subtitle={row.original.depot_manager_mobile ? `Mobile - ${row.original.depot_manager_mobile}` : undefined}
-                    />
-                ),
-            },
-            {
                 accessorKey: 'os_amt',
                 header: 'Outstanding Amount',
                 size: 85,
@@ -385,7 +523,7 @@ const LegalCaseApprovalListScreen = () => {
                 size: 70,
                 minSize: 60,
                 Cell: ({ row }) => {
-                    const adjustment = Number(row.original.os_amt || 0) - Number(row.original.odos_amount || 0);
+                    const adjustment = Number(row.original.odos_amount || 0) - Number(row.original.current_odos || 0);
                     return <span className="text-[11px] break-words">{formatAmount(adjustment)}</span>;
                 },
             },
@@ -503,38 +641,50 @@ const LegalCaseApprovalListScreen = () => {
                     height={filterOpen ? 'auto' : 0}
                     style={filterOpen ? { overflow: 'visible' } : undefined}
                 >
-                    <div className="space-y-2 px-4 py-3">
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
-                            <div>
+                    <div className="space-y-3 px-4 py-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Region:</label>
                                 <Select
-                                    className="text-sm"
                                     isSearchable={true}
                                     {...SELECT_MENU_PROPS}
                                     value={optionValue(regionOptions, filters.region)}
                                     options={regionOptions}
                                     onChange={(event) => {
                                         const region = event?.value ?? '';
-                                        setFilter({ region, depot: '' });
+                                        setFilter({ region, depot: '', terr: '' });
+                                        setTerritoryOptions([ALL_OPTION]);
                                         GetMastersData(region);
                                     }}
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Depot:</label>
                                 <Select
-                                    className="text-sm"
                                     isSearchable={true}
                                     {...SELECT_MENU_PROPS}
                                     value={optionValue(depotOptions, filters.depot)}
                                     options={depotOptions}
-                                    onChange={(event) => setFilter({ depot: event?.value ?? '' })}
+                                    onChange={(event) => {
+                                        const depot = event?.value ?? '';
+                                        setFilter({ depot, terr: '' });
+                                        GetTerritoryData(depot);
+                                    }}
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
+                                <label className="mb-1 block text-xs font-medium text-gray-600">Territory:</label>
+                                <Select
+                                    isSearchable={true}
+                                    {...SELECT_MENU_PROPS}
+                                    value={optionValue(territoryOptions, filters.terr)}
+                                    options={territoryOptions}
+                                    onChange={(event) => setFilter({ terr: event?.value ?? '' })}
+                                />
+                            </div>
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Business Line:</label>
                                 <Select
-                                    className="text-sm"
                                     isSearchable={true}
                                     {...SELECT_MENU_PROPS}
                                     value={optionValue(sblOptions, filters.sbl)}
@@ -542,10 +692,9 @@ const LegalCaseApprovalListScreen = () => {
                                     onChange={(event) => setFilter({ sbl: event?.value ?? '' })}
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Month:</label>
                                 <Select
-                                    className="text-sm"
                                     isSearchable={true}
                                     {...SELECT_MENU_PROPS}
                                     value={optionValue(monthOptions, filters.month)}
@@ -553,10 +702,9 @@ const LegalCaseApprovalListScreen = () => {
                                     onChange={(event) => setFilter({ month: event?.value ?? '' })}
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Year:</label>
                                 <Select
-                                    className="text-sm"
                                     isSearchable={true}
                                     {...SELECT_MENU_PROPS}
                                     value={optionValue(yearOptions, filters.year)}
@@ -564,25 +712,21 @@ const LegalCaseApprovalListScreen = () => {
                                     onChange={(event) => setFilter({ year: event?.value ?? '' })}
                                 />
                             </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
-                            <div className="md:col-span-2">
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Search Dealer:</label>
                                 <input
                                     type="text"
                                     name="dealerSearch"
                                     autoComplete="off"
                                     placeholder="Dealer name or code..."
-                                    className="form-input w-full rounded border text-sm"
+                                    className="form-input h-[38px] w-full rounded border text-sm"
                                     value={filters.dealerSearch}
                                     onChange={(e) => setFilter({ dealerSearch: e.target.value })}
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Status:</label>
                                 <Select
-                                    className="text-sm"
                                     isSearchable={true}
                                     {...SELECT_MENU_PROPS}
                                     value={optionValue(statusOptions, filters.status_code)}
@@ -590,10 +734,9 @@ const LegalCaseApprovalListScreen = () => {
                                     onChange={(event) => setFilter({ status_code: event?.value ?? '' })}
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Legal Action (ASM):</label>
                                 <Select
-                                    className="text-sm"
                                     isSearchable={true}
                                     {...SELECT_MENU_PROPS}
                                     value={optionValue(asmActionOptions, filters.notice_yn)}
@@ -601,10 +744,9 @@ const LegalCaseApprovalListScreen = () => {
                                     onChange={(event) => setFilter({ notice_yn: event?.value ?? '' })}
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label className="mb-1 block text-xs font-medium text-gray-600">Legal Action (HO):</label>
                                 <Select
-                                    className="text-sm"
                                     isSearchable={true}
                                     {...SELECT_MENU_PROPS}
                                     value={optionValue(hoActionOptions, filters.notice_yn_ho)}
@@ -612,11 +754,8 @@ const LegalCaseApprovalListScreen = () => {
                                     onChange={(event) => setFilter({ notice_yn_ho: event?.value ?? '' })}
                                 />
                             </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-5">
-                            <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-600">Outstanding Amount:</label>
+                            <div className="min-w-0">
+                                <label className="mb-1 block text-xs font-medium text-gray-600">Min Amount (Rs.):</label>
                                 <input
                                     type="number"
                                     min={0}
@@ -624,7 +763,7 @@ const LegalCaseApprovalListScreen = () => {
                                     inputMode="decimal"
                                     autoComplete="off"
                                     placeholder="Min Amount (Rs.)"
-                                    className="form-input w-full rounded border text-sm"
+                                    className="form-input h-[38px] w-full rounded border text-sm"
                                     value={filters.from_value}
                                     onChange={(e) => {
                                         const value = e.target.value;
@@ -632,8 +771,8 @@ const LegalCaseApprovalListScreen = () => {
                                     }}
                                 />
                             </div>
-                            <div className="flex items-center gap-2">
-                                <span className="hidden text-xs text-gray-500 md:inline">to</span>
+                            <div className="min-w-0">
+                                <label className="mb-1 block text-xs font-medium text-gray-600">Max Amount (Rs.):</label>
                                 <input
                                     type="number"
                                     min={0}
@@ -641,7 +780,7 @@ const LegalCaseApprovalListScreen = () => {
                                     inputMode="decimal"
                                     autoComplete="off"
                                     placeholder="Max Amount (Rs.)"
-                                    className="form-input w-full rounded border text-sm"
+                                    className="form-input h-[38px] w-full rounded border text-sm"
                                     value={filters.to_value}
                                     onChange={(e) => {
                                         const value = e.target.value;
@@ -649,20 +788,28 @@ const LegalCaseApprovalListScreen = () => {
                                     }}
                                 />
                             </div>
-                            <div className="flex items-center gap-2 pb-0.5">
+                            <div className="flex min-w-0 items-end gap-2 pb-0.5">
                                 <button
                                     type="button"
-                                    className="rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
+                                    className="h-[38px] rounded border border-gray-300 bg-white px-4 text-xs text-gray-700 hover:bg-gray-50"
                                     onClick={handleReset}
                                 >
                                     Reset
                                 </button>
                                 <button
                                     type="button"
-                                    className="rounded bg-blue-500 px-3 py-1.5 text-xs text-white hover:bg-blue-600"
+                                    className="h-[38px] rounded bg-blue-500 px-4 text-xs text-white hover:bg-blue-600"
                                     onClick={handleSearch}
                                 >
                                     Search
+                                </button>
+                                <button
+                                    type="button"
+                                    className="inline-flex h-[38px] items-center gap-1 rounded bg-green-600 px-3 text-xs text-white hover:bg-green-700"
+                                    onClick={handleExportExcel}
+                                >
+                                    <RiFileExcel2Fill className="text-sm" />
+                                    <span>Export</span>
                                 </button>
                             </div>
                         </div>

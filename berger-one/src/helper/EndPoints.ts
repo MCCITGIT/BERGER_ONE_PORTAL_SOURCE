@@ -124,6 +124,8 @@ const ALL_ENDPOINTS = {
     LegalCaseApprovalAsmReport: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.Report + 'GetLegalCaseApprovalAsmReport',
     GetODOSApprovalMasters: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/GetODOSApprovalMasters',
     GetODOSApprovalDealers: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/GetODOSApprovalDealers',
+    GetODOSApprovalDealersExcel: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/GetODOSApprovalDealersExcel',
+    GetApplicableTerritory: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/GetApplicableTerritory',
     SaveODOSLegalAction: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/SaveODOSLegalAction',
     GetProjectList: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.Epca + 'GetProjectList',
     GetCalculatedGC: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.Epca + 'GetCalculatedGC',
@@ -256,10 +258,10 @@ const ALL_ENDPOINTS = {
 };
 
 export const ENDPOINTS = {
-    // BASE_URL_DEV: 'https://bpilmobile.bergerindia.com/ONE_PORTAL_API/api/',
-    // BASE_URL_PROD: 'https://bpilmobile.bergerindia.com/ONE_PORTAL_API/api/',
-    BASE_URL_DEV: 'https://bpilmobileuat.bergerindia.com/ONE_PORTAL_API/api/',
-    BASE_URL_PROD: 'https://bpilmobileuat.bergerindia.com/ONE_PORTAL_API/api/',
+    BASE_URL_DEV: 'https://bpilmobile.bergerindia.com/ONE_PORTAL_API/api/',
+    BASE_URL_PROD: 'https://bpilmobile.bergerindia.com/ONE_PORTAL_API/api/',
+    // BASE_URL_DEV: 'https://bpilmobileuat.bergerindia.com/ONE_PORTAL_API/api/',
+    // BASE_URL_PROD: 'https://bpilmobileuat.bergerindia.com/ONE_PORTAL_API/api/',
 
     //  BASE_URL_DEV: 'https://localhost:36554/api/',
     //  BASE_URL_PROD: 'https://localhost:36554/api/',
