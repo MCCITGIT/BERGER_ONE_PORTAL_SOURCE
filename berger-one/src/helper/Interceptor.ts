@@ -37,6 +37,9 @@ AXIOS_HTTP.interceptors.request.use(
 // api response interceptor
 AXIOS_HTTP.interceptors.response.use(
     (response) => {
+        if (response.config?.responseType === 'blob') {
+            return response;
+        }
         return response.data;
     },
     async (error) => {
