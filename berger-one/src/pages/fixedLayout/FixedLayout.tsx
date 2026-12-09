@@ -166,7 +166,7 @@ const FixedLayout = () => {
         <div className="min-h-screen w-full overflow-auto">
             <header className="z-40">
                 <div className="shadow-sm">
-                    <div className="relative flex w-full items-center justify-between bg-white px-5 py-1.5">
+                    <div className={`relative flex w-full items-center justify-between bg-white px-5 py-1.5 ${showDropdown ? 'z-[100]' : ''}`}>
                         {/* Logo Left */}
                         <Link to="/" className="main-logo flex shrink-0 items-center">
                             <img
@@ -195,7 +195,7 @@ const FixedLayout = () => {
                             {showDropdown && (
                                 <div
                                     ref={dropdownRef}
-                                    className="absolute right-0 mt-2 w-48 rounded-md bg-white p-4 shadow-lg dark:bg-dark dark:text-white"
+                                    className="absolute right-0 z-[100] mt-2 w-48 rounded-md bg-white p-4 shadow-lg dark:bg-dark dark:text-white"
                                 >
                                     <p className="mb-2 font-medium">👤 {user?.first_name || 'User'}</p>
                                     <button

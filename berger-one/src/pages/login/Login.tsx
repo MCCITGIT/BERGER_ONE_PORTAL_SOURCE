@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GetProdDevImgRouteBuilder } from '../../services/functions/getProdDevUrlBuilder'
-import { IoMdMail } from "react-icons/io";
+import { IoMdPerson } from "react-icons/io";
 import { RiLockPasswordFill } from "react-icons/ri";
 import { FaCheck } from "react-icons/fa6";
 import { IoEye, IoEyeOff } from "react-icons/io5";
@@ -111,7 +111,7 @@ const Login = () => {
                                         <input
                                             id="email"
                                             name="email"
-                                            type="email"
+                                            type="text"
                                             required
                                             className="appearance-none rounded-none relative block w-full px-3 py-2 pl-10 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
                                             placeholder="Enter User ID"
@@ -119,7 +119,7 @@ const Login = () => {
                                             onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
                                         />
                                         <span className="absolute start-4 top-1/2 -translate-y-1/2">
-                                            <IoMdMail />
+                                            <IoMdPerson />
                                         </span>
                                     </div>
                                     {/* <div className="text-danger">{errors.user_id?.message}</div> */}
