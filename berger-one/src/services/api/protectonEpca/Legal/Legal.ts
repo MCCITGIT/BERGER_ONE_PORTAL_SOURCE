@@ -37,6 +37,14 @@ export function GetODOSApprovalDealersExcel(data: ODOSApprovalDealersPayload): P
     return HTTP_POST_BLOB(data, ENDPOINTS.GetODOSApprovalDealersExcel);
 }
 
+export function GetODOSReceivableBillToExcel(data: {
+    dealerCode: string;
+    dealerCodeSnake: string;
+    dlrDealerCode: string;
+}): Promise<any> {
+    return HTTP_POST_BLOB(data, ENDPOINTS.GetODOSReceivableBillToExcel);
+}
+
 export function GetApplicableTerritory<P, G>(data: { depot_code: string }): Promise<G> {
     return HTTP_GET<P, G>(data, ENDPOINTS.GetApplicableTerritory) as Promise<G>;
 }
