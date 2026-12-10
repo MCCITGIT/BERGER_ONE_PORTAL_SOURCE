@@ -5,7 +5,7 @@ import { FiPaperclip } from 'react-icons/fi';
 import { RiFileExcel2Fill } from 'react-icons/ri';
 import { MantineReactTable, useMantineReactTable, type MRT_ColumnDef } from 'mantine-react-table';
 import Swal from 'sweetalert2';
-import { GetApplicableTerritory, GetODOSApprovalDealers, GetODOSApprovalDealersExcel, GetODOSApprovalMasters, SaveODOSLegalAction } from '../../services/api/protectonEpca/Legal/Legal';
+import { GetApplicableTerritory, GetODOSApprovalDealers, GetODOSApprovalDealersExcel, GetODOSApprovalMasters, GetODOSReceivableBillToExcel, SaveODOSLegalAction } from '../../services/api/protectonEpca/Legal/Legal';
 import { commonErrorToast, commonSuccessToast } from '../../services/functions/commonToast';
 
 type SelectOption = { value: string; label: string };
@@ -213,6 +213,73 @@ const triggerFileDownload = (href: string, fileName: string) => {
     document.body.removeChild(link);
 };
 
+const downloadExcelFromResponse = async (response: any, fallbackName: string) => {
+    const headers = response?.headers || {};
+    const headerFileName = fileNameFromDisposition(
+        headers['content-disposition'] || headers['Content-Disposition'] || ''
+    );
+    const payload = response?.data ?? response;
+
+    if (payload && !(payload instanceof Blob) && typeof payload === 'object') {
+        if (payload?.success === false) {
+            commonErrorToast(payload?.message || 'Failed to export Excel');
+            return false;
+        }
+        const fileUrl =
+            (typeof payload?.data === 'string' && payload.data) ||
+            payload?.data?.full_url ||
+            payload?.data?.fileUrl ||
+            payload?.data?.file_url ||
+            payload?.full_url ||
+            payload?.fileUrl ||
+            payload?.file_url ||
+            '';
+        if (!fileUrl) {
+            commonErrorToast(payload?.message || 'Failed to export Excel');
+            return false;
+        }
+        triggerFileDownload(fileUrl, headerFileName || fileNameFromJson(payload, fileUrl) || fallbackName);
+        return true;
+    }
+
+    const blob: Blob = payload instanceof Blob
+        ? payload
+        : new Blob([payload], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+    if (blob.size === 0) {
+        commonErrorToast('No data found to export');
+        return false;
+    }
+
+    if (blob.type && blob.type.includes('application/json')) {
+        const json = JSON.parse(await blob.text());
+        if (json?.success === false) {
+            commonErrorToast(json?.message || 'Failed to export Excel');
+            return false;
+        }
+        const fileUrl =
+            (typeof json?.data === 'string' && json.data) ||
+            json?.data?.full_url ||
+            json?.data?.fileUrl ||
+            json?.data?.file_url ||
+            json?.full_url ||
+            json?.fileUrl ||
+            json?.file_url ||
+            '';
+        if (!fileUrl) {
+            commonErrorToast(json?.message || 'Failed to export Excel');
+            return false;
+        }
+        triggerFileDownload(fileUrl, headerFileName || fileNameFromJson(json, fileUrl) || fallbackName);
+        return true;
+    }
+
+    const objectUrl = window.URL.createObjectURL(blob);
+    triggerFileDownload(objectUrl, headerFileName || fallbackName);
+    window.URL.revokeObjectURL(objectUrl);
+    return true;
+};
+
 const LegalCaseApprovalListScreen = () => {
     const [data, setData] = useState<LegalDealerRow[]>([]);
     const [loading, setLoading] = useState(false);
@@ -327,75 +394,34 @@ const LegalCaseApprovalListScreen = () => {
         setLoading(true);
         try {
             const response: any = await GetODOSApprovalDealersExcel(buildDealerPayload(filters));
-            const headers = response?.headers || {};
-            const headerFileName = fileNameFromDisposition(
-                headers['content-disposition'] || headers['Content-Disposition'] || ''
-            );
-            const payload = response?.data ?? response;
-
-            if (payload && !(payload instanceof Blob) && typeof payload === 'object') {
-                if (payload?.success === false) {
-                    commonErrorToast(payload?.message || 'Failed to export Excel');
-                    return;
-                }
-                const fileUrl =
-                    (typeof payload?.data === 'string' && payload.data) ||
-                    payload?.data?.full_url ||
-                    payload?.data?.fileUrl ||
-                    payload?.data?.file_url ||
-                    payload?.full_url ||
-                    payload?.fileUrl ||
-                    payload?.file_url ||
-                    '';
-                if (!fileUrl) {
-                    commonErrorToast(payload?.message || 'Failed to export Excel');
-                    return;
-                }
-                triggerFileDownload(fileUrl, headerFileName || fileNameFromJson(payload, fileUrl) || FALLBACK_EXCEL_NAME);
-                return;
-            }
-
-            const blob: Blob = payload instanceof Blob
-                ? payload
-                : new Blob([payload], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-
-            if (blob.size === 0) {
-                commonErrorToast('No data found to export');
-                return;
-            }
-
-            if (blob.type && blob.type.includes('application/json')) {
-                const json = JSON.parse(await blob.text());
-                if (json?.success === false) {
-                    commonErrorToast(json?.message || 'Failed to export Excel');
-                    return;
-                }
-                const fileUrl =
-                    (typeof json?.data === 'string' && json.data) ||
-                    json?.data?.full_url ||
-                    json?.data?.fileUrl ||
-                    json?.data?.file_url ||
-                    json?.full_url ||
-                    json?.fileUrl ||
-                    json?.file_url ||
-                    '';
-                if (!fileUrl) {
-                    commonErrorToast(json?.message || 'Failed to export Excel');
-                    return;
-                }
-                triggerFileDownload(fileUrl, headerFileName || fileNameFromJson(json, fileUrl) || FALLBACK_EXCEL_NAME);
-                return;
-            }
-
-            const objectUrl = window.URL.createObjectURL(blob);
-            triggerFileDownload(objectUrl, headerFileName || FALLBACK_EXCEL_NAME);
-            window.URL.revokeObjectURL(objectUrl);
+            await downloadExcelFromResponse(response, FALLBACK_EXCEL_NAME);
         } catch {
             commonErrorToast('Failed to export Excel');
         } finally {
             setLoading(false);
         }
     };
+
+    const handleDealerBillToExcel = useCallback(async (row: LegalDealerRow) => {
+        const dealerCode = String(row.dlr_dealer_code || '').trim();
+        if (!dealerCode) {
+            commonErrorToast('Dealer code not found');
+            return;
+        }
+        setLoading(true);
+        try {
+            const response: any = await GetODOSReceivableBillToExcel({
+                dealerCode,
+                dealerCodeSnake: '',
+                dlrDealerCode: '',
+            });
+            await downloadExcelFromResponse(response, `ODOS_Receivable_BillTo_${dealerCode}.xlsx`);
+        } catch {
+            commonErrorToast('Failed to download dealer Excel');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     const handleReset = () => {
         const resetValues: FilterState = {
@@ -523,10 +549,23 @@ const LegalCaseApprovalListScreen = () => {
             {
                 accessorKey: 'dlr_dealer_name',
                 header: 'Dealer Details',
-                size: 130,
-                minSize: 100,
+                size: 160,
+                minSize: 140,
                 Cell: ({ row }) => (
-                    <span className="text-[11px] text-gray-800 break-words">{row.original.dlr_dealer_name || '-'}</span>
+                    <div className="flex items-center gap-1 overflow-visible">
+                        <button
+                            type="button"
+                            title="Download receivable bill-to Excel"
+                            className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-green-600 hover:text-green-800"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleDealerBillToExcel(row.original);
+                            }}
+                        >
+                            <RiFileExcel2Fill size={13} />
+                        </button>
+                        <span className="min-w-0 text-[11px] text-gray-800 break-words">{row.original.dlr_dealer_name || '-'}</span>
+                    </div>
                 ),
             },
             {
@@ -604,7 +643,7 @@ const LegalCaseApprovalListScreen = () => {
                 ),
             },
         ],
-        [openReviewModal]
+        [openReviewModal, handleDealerBillToExcel]
     );
 
     const table = useMantineReactTable({
@@ -632,18 +671,19 @@ const LegalCaseApprovalListScreen = () => {
                 fontWeight: 600,
             },
         },
-        mantineTableBodyCellProps: {
+        mantineTableBodyCellProps: ({ column }) => ({
             style: {
                 fontSize: '11px',
                 padding: '4px 6px',
                 whiteSpace: 'normal',
                 lineHeight: 1.25,
                 wordBreak: 'break-word',
+                overflow: column.id === 'dlr_dealer_name' ? 'visible' : undefined,
             },
-        },
+        }),
         mantineTableContainerProps: {
             style: {
-                overflowX: 'hidden',
+                overflowX: 'auto',
                 overflowY: 'auto',
                 maxHeight: '24rem',
                 width: '100%',
