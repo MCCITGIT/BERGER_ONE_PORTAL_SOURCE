@@ -45,6 +45,15 @@ export function GetODOSReceivableBillToExcel(data: {
     return HTTP_POST_BLOB(data, ENDPOINTS.GetODOSReceivableBillToExcel);
 }
 
+export function DownloadODOSDemandNotice<P, G>(data: {
+    legalId: string;
+    dealerCode: string;
+    noticeId: string;
+    categoryCode: string;
+}): Promise<G> {
+    return HTTP_POST<P, G>(data, ENDPOINTS.DownloadODOSDemandNotice) as Promise<G>;
+}
+
 export function GetApplicableTerritory<P, G>(data: { depot_code: string }): Promise<G> {
     return HTTP_GET<P, G>(data, ENDPOINTS.GetApplicableTerritory) as Promise<G>;
 }

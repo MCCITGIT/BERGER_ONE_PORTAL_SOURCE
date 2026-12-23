@@ -126,6 +126,7 @@ const ALL_ENDPOINTS = {
     GetODOSApprovalDealers: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/GetODOSApprovalDealers',
     GetODOSApprovalDealersExcel: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/GetODOSApprovalDealersExcel',
     GetODOSReceivableBillToExcel: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/GetODOSReceivableBillToExcel',
+    DownloadODOSDemandNotice: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/DownloadODOSDemandNotice',
     GetApplicableTerritory: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/GetApplicableTerritory',
     SaveODOSLegalAction: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.PROTECTON + 'Odos/SaveODOSLegalAction',
     GetProjectList: BASE_ENDPOINTS.v1 + BASE_ENDPOINTS.Epca + 'GetProjectList',
