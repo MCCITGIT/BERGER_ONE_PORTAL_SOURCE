@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Select from 'react-select';
 import AnimateHeight from 'react-animate-height';
-import { FiPaperclip } from 'react-icons/fi';
+import { FiDownload, FiPaperclip } from 'react-icons/fi';
 import { RiFileExcel2Fill } from 'react-icons/ri';
 import { MantineReactTable, useMantineReactTable, type MRT_ColumnDef } from 'mantine-react-table';
 import Swal from 'sweetalert2';
-import { GetApplicableTerritory, GetODOSApprovalDealers, GetODOSApprovalDealersExcel, GetODOSApprovalMasters, GetODOSReceivableBillToExcel, SaveODOSLegalAction } from '../../services/api/protectonEpca/Legal/Legal';
+import { DownloadODOSDemandNotice, GetApplicableTerritory, GetODOSApprovalDealers, GetODOSApprovalDealersExcel, GetODOSApprovalMasters, GetODOSReceivableBillToExcel, SaveODOSLegalAction } from '../../services/api/protectonEpca/Legal/Legal';
 import { commonErrorToast, commonSuccessToast } from '../../services/functions/commonToast';
 
 type SelectOption = { value: string; label: string };
@@ -51,6 +51,10 @@ type LegalDealerRow = {
     legal_byno?: string | number;
     notice_desc?: string;
     notice_desc_ho?: string;
+    notice_id?: string | number;
+    noticeId?: string | number;
+    category_code?: string;
+    categoryCode?: string;
 };
 
 const SELECT_PLACEHOLDER: SelectOption = { value: '', label: 'Select' };
@@ -423,6 +427,40 @@ const LegalCaseApprovalListScreen = () => {
         }
     }, []);
 
+    const handleDownloadDemandNotice = useCallback(async (row: LegalDealerRow) => {
+        const legalId = String(row.legal_id ?? '').trim();
+        const dealerCode = String(row.dlr_dealer_code || '').trim();
+        if (!legalId || !dealerCode) {
+            commonErrorToast('Legal ID or dealer code not found');
+            return;
+        }
+        setLoading(true);
+        try {
+            const response: any = await DownloadODOSDemandNotice({
+                legalId,
+                dealerCode,
+                noticeId: String(row.noticeId ?? row.notice_id ?? ''),
+                categoryCode: String(row.categoryCode || row.category_code || '01'),
+            });
+            const payload = response?.download_url || response?.fileName ? response : (response?.data ?? response);
+            if (payload?.success === false) {
+                commonErrorToast(payload?.message || 'Failed to download demand notice');
+                return;
+            }
+            const firstDoc = Array.isArray(payload?.documentList) ? payload.documentList[0] : null;
+            const fileUrl = payload?.download_url || firstDoc?.download_url || '';
+            if (!fileUrl) {
+                commonErrorToast(payload?.message || 'Demand notice file not found');
+                return;
+            }
+            window.open(fileUrl, '_blank', 'noopener,noreferrer');
+        } catch {
+            commonErrorToast('Failed to download demand notice');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
     const handleReset = () => {
         const resetValues: FilterState = {
             ...defaultFilters(),
@@ -629,21 +667,34 @@ const LegalCaseApprovalListScreen = () => {
             {
                 id: 'action',
                 header: 'Action',
-                size: 70,
-                minSize: 60,
+                size: 90,
+                minSize: 80,
                 enableSorting: false,
                 Cell: ({ row }) => (
-                    <button
-                        type="button"
-                        className="inline-flex items-center border border-gray-300 rounded px-1.5 py-0.5 text-[11px] text-gray-700 hover:bg-gray-50"
-                        onClick={() => openReviewModal(row.original)}
-                    >
-                        View
-                    </button>
+                    <div className="flex items-center gap-1.5 overflow-visible">
+                        <button
+                            type="button"
+                            className="inline-flex items-center border border-gray-300 rounded px-1.5 py-0.5 text-[11px] text-gray-700 hover:bg-gray-50"
+                            onClick={() => openReviewModal(row.original)}
+                        >
+                            View
+                        </button>
+                        <button
+                            type="button"
+                            title="Download demand notice"
+                            className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-green-600 hover:text-green-800"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownloadDemandNotice(row.original);
+                            }}
+                        >
+                            <FiDownload size={13} />
+                        </button>
+                    </div>
                 ),
             },
         ],
-        [openReviewModal, handleDealerBillToExcel]
+        [openReviewModal, handleDealerBillToExcel, handleDownloadDemandNotice]
     );
 
     const table = useMantineReactTable({
@@ -678,7 +729,7 @@ const LegalCaseApprovalListScreen = () => {
                 whiteSpace: 'normal',
                 lineHeight: 1.25,
                 wordBreak: 'break-word',
-                overflow: column.id === 'dlr_dealer_name' ? 'visible' : undefined,
+                overflow: column.id === 'dlr_dealer_name' || column.id === 'action' ? 'visible' : undefined,
             },
         }),
         mantineTableContainerProps: {
