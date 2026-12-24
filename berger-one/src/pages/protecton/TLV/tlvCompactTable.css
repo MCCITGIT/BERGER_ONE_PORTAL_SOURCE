@@ -1,0 +1,114 @@
+/* Compact table rows on Protecton TLV screens. Scoped so other portal tables stay unchanged. */
+
+.tlv-compact-table table.mantine-Table-root {
+    table-layout: auto;
+}
+
+.tlv-compact-table table.mantine-Table-root > thead > tr > th,
+.tlv-compact-table .mantine-Table-root .mantine-TableHeadCell-root {
+    padding: 0.5rem 0.6rem !important;
+    vertical-align: middle !important;
+    white-space: nowrap !important;
+    font-size: 0.72rem !important;
+    line-height: 1.25 !important;
+    font-weight: 600 !important;
+    color: #1f2937 !important;
+    background-color: #d9e8ff !important;
+}
+
+.tlv-compact-table .mantine-Table-root .mantine-TableHeadCell-Content,
+.tlv-compact-table .mantine-Table-root .mantine-TableHeadCell-Content-Wrapper,
+.tlv-compact-table .mantine-Table-root .mantine-TableHeadCell-Content > div,
+.tlv-compact-table .mantine-Table-root .mantine-TableHeadCell-Content > span,
+.tlv-compact-table .mantine-TableHeadCell-Content-Labels,
+.tlv-compact-table .mantine-TableHeadCell-Content-Wrapper .mantine-Text-root {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    line-height: 1.25 !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    color: #1f2937 !important;
+}
+
+.tlv-compact-table table.mantine-Table-root > tbody > tr > td {
+    padding: 0.12rem 0.4rem !important;
+    line-height: 1.2 !important;
+    vertical-align: middle !important;
+}
+
+.tlv-compact-table .tableInput {
+    height: 1.4rem;
+    min-height: 1.4rem;
+    padding: 0.1rem 0.3rem;
+    font-size: 11px;
+    line-height: 1.15;
+}
+
+.tlv-compact-table .btn {
+    padding: 0.12rem 0.35rem !important;
+    min-height: 1.4rem !important;
+    height: 1.4rem !important;
+    line-height: 1 !important;
+    font-size: 0.75rem !important;
+}
+
+.tlv-compact-table .btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.tlv-compact-table .tableGroupBtn {
+    gap: 0.15rem;
+    flex-wrap: nowrap;
+}
+
+.tlv-compact-table .custTableView thead tr th,
+.tlv-compact-table .custTableView tbody tr td,
+.tlv-compact-table .custTableView tfoot tr td,
+.tlv-compact-table .custTableView.lg-custTableView thead tr th,
+.tlv-compact-table .custTableView.lg-custTableView tbody tr td {
+    padding: 5px 8px !important;
+    line-height: 1.25;
+}
+
+.tlv-compact-table .custTableView thead tr th {
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+.tlv-compact-table .custTableView:not(.wrap) thead tr th {
+    white-space: nowrap;
+}
+
+.tlv-compact-table .custTableView tbody tr td .form-input,
+.tlv-compact-table table tbody tr td .form-input {
+    padding: 0.15rem 0.35rem !important;
+    min-height: 1.45rem;
+    height: 1.45rem;
+    font-size: 11px;
+}
+
+.tlv-compact-table [class*='-control'] {
+    min-height: 1.55rem !important;
+    height: 1.55rem !important;
+}
+
+.tlv-compact-table [class*='-ValueContainer'] {
+    padding: 0 6px !important;
+}
+
+.tlv-compact-table [class*='-IndicatorsContainer'] {
+    height: 1.55rem;
+}
+
+.tlv-compact-table [class*='-indicatorContainer'] {
+    padding: 2px !important;
+}
+
+.tlv-compact-table [class*='-singleValue'],
+.tlv-compact-table [class*='-placeholder'],
+.tlv-compact-table [class*='-Input'] {
+    font-size: 11px;
+}

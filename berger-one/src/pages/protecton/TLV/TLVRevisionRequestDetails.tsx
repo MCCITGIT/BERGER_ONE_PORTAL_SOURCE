@@ -17,6 +17,8 @@ import { IoMdSave } from 'react-icons/io';
 import { IoReturnUpBack } from "react-icons/io5";
 import { commonAlert } from '../../../services/functions/commonAlert';
 import { TlvDetailsSubmit } from '../../../services/api/protectonEpca/TLVRevisionDepotApproval';
+import { REQUESTED_TLV_MAX, REQUESTED_TLV_MAX_ERROR, sanitizeRequestedTlvText } from './tlvRequestedTlvLimits';
+import './tlvCompactTable.css';
 import moment from 'moment';
 import imageCompression from 'browser-image-compression';
 
@@ -428,6 +430,10 @@ const TLVRevisionRequestDetails = () => {
 
         if (sub === 'TLV' || sub === 'TLV_AND_CREDIT_DAYS') {
             if (!isFilled(detailsData?.proposed_tlv)) return 'Please enter Requested TLV (Lakhs).';
+            const proposedTlv = Number(detailsData.proposed_tlv);
+            if (!Number.isNaN(proposedTlv) && proposedTlv > REQUESTED_TLV_MAX) {
+                return REQUESTED_TLV_MAX_ERROR;
+            }
         }
         if (sub === 'CREDIT_DAYS' || sub === 'TLV_AND_CREDIT_DAYS') {
             if (!isFilled(detailsData?.proposed_cr_days)) return 'Please enter Proposed Credit Days.';
@@ -1162,10 +1168,13 @@ const TLVRevisionRequestDetails = () => {
                                             name="proposed_tlv"
                                             readOnly={detailsData?.editable_yn === 'N'}
                                             value={detailsData.proposed_tlv || ''}
-                                            onChange={(e) => setDetailsData((pre: any) => ({ ...pre, proposed_tlv: e.target.value }))}
+                                            onChange={(e) => {
+                                                const sanitized = sanitizeRequestedTlvText(e.target.value);
+                                                setDetailsData((pre: any) => ({ ...pre, proposed_tlv: sanitized }));
+                                            }}
                                             onInput={(e: React.ChangeEvent<HTMLInputElement>) => {
                                                 const target = e.target as HTMLInputElement;
-                                                target.value = target.value.replace(/[^0-9.]/g, '').replace(/(\..*)\..*/g, '$1');
+                                                target.value = sanitizeRequestedTlvText(target.value);
                                             }}
                                         />
                                     </div>
@@ -1245,9 +1254,9 @@ const TLVRevisionRequestDetails = () => {
                         </div>
 
                         {/* Key Parameters-Account Level(Last 1Yr) & Outstanding Details */}
-                        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 tlv-compact-table">
                             <div className="panel mb-4">
-                                <table className="custTableView lg-custTableView w-full border-collapse">
+                                <table className="custTableView w-full border-collapse">
                                     <thead>
                                         <tr>
                                             <th style={{ textAlign: 'center' }} colSpan={2}>
@@ -1262,10 +1271,10 @@ const TLVRevisionRequestDetails = () => {
                                     <tbody>
                                         {detailsData?.keyParam.length > 0 && detailsData?.keyParam.map((item: any, itemindexCount: React.Key | null | undefined) =>
                                             <tr key={itemindexCount}>
-                                                <td className="border-t px-4 py-2" style={{ width: '70%', textAlign: 'left' }}>
+                                                <td className="border-t px-2 py-1" style={{ width: '70%', textAlign: 'left' }}>
                                                     {item.trd_descr !== null ? item.trd_descr : '-'}
                                                 </td>
-                                                <td className="border-t px-4 py-2" style={{ width: '30%', textAlign: 'center' }}>
+                                                <td className="border-t px-2 py-1" style={{ width: '30%', textAlign: 'center' }}>
                                                     {item.trd_value !== null ? item.trd_value : '-'}
                                                 </td>
                                             </tr>
@@ -1301,13 +1310,13 @@ const TLVRevisionRequestDetails = () => {
                                                     const collectionAmount = `collectionAmount${uniqueId}`;
                                                     return (
                                                         <tr key={uniqueId} style={{ backgroundColor: showDynamicFields ? '#ffd9d5' : '' }}>
-                                                            <td className="border-t px-4 py-2" style={{ width: '15%', textAlign: 'center' }}>
+                                                            <td className="border-t px-2 py-1" style={{ width: '15%', textAlign: 'center' }}>
                                                                 {item.slab || '-'}
                                                             </td>
-                                                            <td className="border-t px-4 py-2" style={{ width: '15%', textAlign: 'center' }}>
+                                                            <td className="border-t px-2 py-1" style={{ width: '15%', textAlign: 'center' }}>
                                                                 {item.os !== null ? item.os : '-'}
                                                             </td>
-                                                            <td className="border-t px-4 py-2" style={{ width: '20%', textAlign: 'center' }}>
+                                                            <td className="border-t px-2 py-1" style={{ width: '20%', textAlign: 'center' }}>
                                                                 {item.od !== null ? item.od : '-'}
                                                             </td>
                                                             {showDynamicFields && (
@@ -1349,13 +1358,13 @@ const TLVRevisionRequestDetails = () => {
                                         <tfoot>
                                             {detailsData?.outstanding.length > 0 && detailsData?.outstanding.map((item: { slab: string | number | boolean | React.ReactElement<any, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | null | undefined; os: string | number | boolean | React.ReactElement<any, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | null | undefined; od: string | number | boolean | React.ReactElement<any, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | null | undefined; }, index: React.Key | null | undefined) =>
                                                 item.slab === 'Total' && <tr key={index}>
-                                                    <td className="border-t px-4 py-2" style={{ width: '15%', textAlign: 'center' }}>
+                                                    <td className="border-t px-2 py-1" style={{ width: '15%', textAlign: 'center' }}>
                                                         {item.slab}
                                                     </td>
-                                                    <td className="border-t px-4 py-2" style={{ width: '15%', textAlign: 'center' }}>
+                                                    <td className="border-t px-2 py-1" style={{ width: '15%', textAlign: 'center' }}>
                                                         {item.os !== null ? item.os : '-'}
                                                     </td>
-                                                    <td className="border-t px-4 py-2" style={{ width: '20%', textAlign: 'center' }}>
+                                                    <td className="border-t px-2 py-1" style={{ width: '20%', textAlign: 'center' }}>
                                                         {item.od !== null ? item.od : '-'}
                                                     </td>
                                                     <td style={{ width: '20%', textAlign: 'center' }}></td>
