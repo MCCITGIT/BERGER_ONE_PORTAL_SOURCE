@@ -11,6 +11,7 @@ import { IoMdDownload } from 'react-icons/io';
 import { useNavigate } from 'react-router-dom';
 import { selectStyles } from '../../../styles/select-styles';
 import { UseAuthStore } from '../../../services/store/AuthStore';
+import './tlvCompactTable.css';
 
 export interface SELECTED_DROPDOWN {
     Userdepot: number;
@@ -499,32 +500,38 @@ const TLVRevisionRequestList = () => {
             {
                 accessorKey: 'depot_regn',
                 header: 'Region',
-                size: 50,
+                size: 70,
+                minSize: 70,
             },
             {
                 accessorKey: 'depot_name',
                 header: 'Depot',
-                size: 80,
+                size: 130,
+                minSize: 110,
             },
             {
                 accessorKey: 'dlr_terr_code',
                 header: 'Territory',
-                size: 50,
+                size: 80,
+                minSize: 75,
             },
             {
                 accessorKey: 'dlr_bill_to',
                 header: 'Bill To',
-                size: 50,
+                size: 80,
+                minSize: 70,
             },
             {
                 accessorKey: 'dlr_dealer_code',
                 header: 'Acct. No.',
-                size: 50,
+                size: 90,
+                minSize: 80,
             },
             {
                 accessorKey: 'dlr_dealer_name',
                 header: 'Dealer Name',
-                size: 100,
+                size: 170,
+                minSize: 140,
                 Cell: ({ cell }) => {
                     return (
                         <span
@@ -539,84 +546,67 @@ const TLVRevisionRequestList = () => {
             {
                 accessorKey: 'current_tlv',
                 header: 'Current TLV',
-                size: 50,
+                size: 90,
+                minSize: 85,
             },
             {
                 accessorKey: 'td_proposed_tlv',
                 header: 'Requested TLV',
-                size: 50,
+                size: 105,
+                minSize: 95,
             },
             {
                 accessorKey: 'credit_days',
                 header: 'Credit Days',
-                size: 50,
+                size: 90,
+                minSize: 85,
             },
             {
                 accessorKey: 'td_proposed_cr_days',
                 header: 'Proposed Credit Days',
-                size: 80,
+                size: 145,
+                minSize: 135,
             },
             {
                 accessorKey: 'status_value',
                 header: 'Status',
-                size: 100,
+                size: 160,
+                minSize: 140,
             },
             {
                 accessorKey: 'td_remarks',
                 header: 'Remarks',
-                size: 100,
+                size: 140,
+                minSize: 110,
             },
             {
                 header: 'Action',
-                size: 70,
+                size: 90,
+                minSize: 80,
                 Cell: ({ cell }) => {
                     return (
-                        <>
-                            <span
-                                className={`${cell.row.original.dlr_dealer_name && cell.row.original.dlr_dealer_name != '' ? 'cursor-pointer text-primary' : ''} text-xl mr-2.5`}
-                                onClick={() => selectedCustomer(cell.row.original)}
-                                title="View"
-                            >
-                                {cell.row.original.dlr_dealer_name && cell.row.original.dlr_dealer_name != '' ? (
-                                    <>
-                                        <div className="flex items-center justify-center">
-                                            <button type="button" className="btn btn-primary" onClick={() => setModal(true)}>
-                                                <IoEyeSharp />
-                                            </button>
-                                        </div>{' '}
-                                    </>
-                                ) : (
-                                    ''
-                                )}
-                            </span>
-
-                            {/* <span className="border-b border-[#ebedf2] p-3 text-center dark:border-[#191e3a]">
-                                <Tippy content="Delete">
-                                    <button type="button">
-                                        <svg>...</svg>
-                                    </button>
-                                </Tippy>
-                            </span> */}
-
-                            <span
-                                className={`${cell.row.original.dlr_dealer_name && cell.row.original.dlr_dealer_name != '' ? 'cursor-pointer text-info' : ''} text-xl`}
-                                // onClick={() => selectedCustomer(cell.row.original)}
-                                onClick={() => setModal(true)}
-                                title="Download"
-                            >
-                                {cell.row.original.dlr_dealer_name && cell.row.original.dlr_dealer_name !== '' && cell.row.original.file_doc ? (
-                                    <div className="flex items-center justify-center">
-                                        <button
-                                            type="button"
-                                            className="btn btn-info"
-                                            onClick={(e) => handleDownload(e, cell.row.original.file_doc)}
-                                        >
-                                            <IoMdDownload />
-                                        </button>
-                                    </div>
-                                ) : null}
-                            </span>
-                        </>
+                        <div className="flex items-center justify-center gap-1">
+                            {cell.row.original.dlr_dealer_name && cell.row.original.dlr_dealer_name != '' ? (
+                                <button
+                                    type="button"
+                                    className="btn btn-primary"
+                                    title="View"
+                                    onClick={() => selectedCustomer(cell.row.original)}
+                                >
+                                    <IoEyeSharp />
+                                </button>
+                            ) : null}
+                            {cell.row.original.dlr_dealer_name && cell.row.original.dlr_dealer_name !== '' && cell.row.original.file_doc ? (
+                                <button
+                                    type="button"
+                                    className="btn btn-info"
+                                    title="Download"
+                                    onClick={(e) => handleDownload(e, cell.row.original.file_doc)}
+                                >
+                                    <IoMdDownload />
+                                </button>
+                            ) : null}
+                        </div>
                     );
                 },
             },
@@ -726,7 +716,7 @@ const TLVRevisionRequestList = () => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-semibold mb-1">Sub Status:<span className="text-red-500 ml-0.5">*</span></label>
+                        <label className="block text-sm font-semibold mb-1">Sub Status:</label>
                         <Select
                             className="text-sm"
                             isSearchable={true}
@@ -752,7 +742,7 @@ const TLVRevisionRequestList = () => {
                 </div>
             </div>
 
-            <div className="mb-2 p-pl-table-item">
+            <div className="mb-2 p-pl-table-item tlv-compact-table">
                 <MantineReactTable table={table} />
             </div>
 
