@@ -10,8 +10,10 @@ import { EpcaCustomerStore } from "../../../services/store/Protecton/EpcaCustome
 import { Group, Tooltip } from '@mantine/core';
 import { IconDownload, IconCheck, IconX, IconEye } from '@tabler/icons-react';
 import { commonAlert } from "../../../services/functions/commonAlert";
-import { commonSuccessToast } from "../../../services/functions/commonToast";
+import { commonErrorToast, commonSuccessToast } from "../../../services/functions/commonToast";
+import { validateRequestedTlv } from './tlvRequestedTlvLimits';
 import { Dialog, Transition } from '@headlessui/react';
+import './tlvCompactTable.css';
 
 
 type TLVType = {
@@ -280,6 +282,11 @@ const TLVRevisionDepotApproval1 = () => {
     );
 
     async function TlvApprove(data: { depot_regn?: string; depot_name?: string; dlr_terr_code?: string; dlr_dealer_code?: string; dlr_dealer_name?: string; current_tlv?: number; td_proposed_tlv: any; credit_days?: number; td_proposed_cr_days: any; status_value?: string; td_auto_id?: number; td_remarks: any; auto_id: any; file_doc?: string; approved_type?: any; }) {
+        const tlvValidationError = validateRequestedTlv(data.td_proposed_tlv);
+        if (tlvValidationError) {
+            commonErrorToast(tlvValidationError);
+            return;
+        }
         setLoading(true);
         commonAlert('Are you sure you want to approve this TLV?', '', 'warning').then(async (result: any) => {
             if (result.value) {
@@ -304,6 +311,11 @@ const TLVRevisionDepotApproval1 = () => {
     }
 
     async function TlvReject(data: { depot_regn?: string; depot_name?: string; dlr_terr_code?: string; dlr_dealer_code?: string; dlr_dealer_name?: string; current_tlv?: number; td_proposed_tlv: any; credit_days?: number; td_proposed_cr_days: any; status_value?: string; td_auto_id?: number; td_remarks: any; auto_id: any; file_doc?: string; rejected_type?: any; }) {
+        const tlvValidationError = validateRequestedTlv(data.td_proposed_tlv);
+        if (tlvValidationError) {
+            commonErrorToast(tlvValidationError);
+            return;
+        }
         setLoading(true);
         commonAlert('Are you sure you want to reject this TLV?', '', 'warning').then(async (result: any) => {
             if (result.value) {
@@ -352,27 +364,32 @@ const TLVRevisionDepotApproval1 = () => {
             {
                 accessorKey: 'depot_regn',
                 header: 'Region',
-                size: 50,
+                size: 70,
+                minSize: 70,
             },
             {
                 accessorKey: 'depot_name',
                 header: 'Depot',
-                size: 50,
+                size: 130,
+                minSize: 110,
             },
             {
                 accessorKey: 'dlr_terr_code',
                 header: 'Territory',
-                size: 50,
+                size: 80,
+                minSize: 75,
             },
             {
                 accessorKey: 'dlr_dealer_code',
                 header: 'Acct. No.',
-                size: 50,
+                size: 90,
+                minSize: 80,
             },
             {
                 accessorKey: 'dlr_dealer_name',
                 header: 'Dealer Name',
-                size: 80,
+                size: 170,
+                minSize: 140,
 
                 Cell: ({ cell }) => {
                     return (
@@ -388,12 +405,14 @@ const TLVRevisionDepotApproval1 = () => {
             {
                 accessorKey: 'current_tlv',
                 header: 'Current TLV',
-                size: 50,
+                size: 90,
+                minSize: 85,
             },
             {
                 accessorKey: 'td_proposed_tlv',
                 header: 'Requested TLV',
-                size: 50,
+                size: 105,
+                minSize: 95,
                 Cell: ({ row }) =>
                     row.original.td_proposed_tlv !== null && row.original.td_proposed_tlv !== undefined ? (
                         <input className="tableInput" type="number" value={row.original.td_proposed_tlv} onChange={(e) => handleEditChange(e, row.index, 'td_proposed_tlv')} />
@@ -402,12 +421,14 @@ const TLVRevisionDepotApproval1 = () => {
             {
                 accessorKey: 'credit_days',
                 header: 'Credit Days',
-                size: 50,
+                size: 90,
+                minSize: 85,
             },
             {
                 accessorKey: 'td_proposed_cr_days',
                 header: 'Proposed Credit Days',
-                size: 50,
+                size: 145,
+                minSize: 135,
                 Cell: ({ row }) =>
                     row.original.td_proposed_cr_days !== null && row.original.td_proposed_cr_days !== undefined ? (
                         <input type="text" className="tableInput" value={row.original.td_proposed_cr_days} onChange={(e) => handleEditChange(e, row.index, 'td_proposed_cr_days')} />
@@ -416,18 +437,21 @@ const TLVRevisionDepotApproval1 = () => {
             {
                 accessorKey: 'status_value',
                 header: 'Status',
-                size: 60,
+                size: 150,
+                minSize: 130,
             },
             {
                 accessorKey: 'td_remarks',
                 header: 'Remarks',
-                size: 60,
+                size: 140,
+                minSize: 110,
                 Cell: ({ row }) => <input className="tableInput" type="text" value={row.original.td_remarks} onChange={(e) => handleEditChange(e, row.index, 'td_remarks')} />,
             },
             {
                 id: 'action',
                 header: 'Action',
-                size: 60,
+                size: 110,
+                minSize: 100,
                 Cell: ({ row }) => {
                     const status = row.original.status_value;
                     const downloadLink = row.original.file_doc ? `https://bpilmobile.bergerindia.com/VIRTUAL_DOCS/PROTECTON_MOB_APP/${row.original.file_doc}` : null;
@@ -439,7 +463,7 @@ const TLVRevisionDepotApproval1 = () => {
                                 {shouldShowButton && (
                                     <Tooltip label="Approve" position="top" withArrow>
                                         <IconCheck
-                                            size={20}
+                                            size={16}
                                             className="text-green-600 cursor-pointer hover:text-green-800 transition-colors"
                                             onClick={() => TlvApprove(row.original)}
                                         />
@@ -448,7 +472,7 @@ const TLVRevisionDepotApproval1 = () => {
                                 {shouldShowButton && (
                                     <Tooltip label="Reject" position="top" withArrow>
                                         <IconX
-                                            size={20}
+                                            size={16}
                                             className="text-red-600 cursor-pointer hover:text-red-800 transition-colors"
                                             onClick={() => TlvReject(row.original)}
                                         />
@@ -456,7 +480,7 @@ const TLVRevisionDepotApproval1 = () => {
                                 )}
                                 <Tooltip label="View" position="top" withArrow>
                                     <IconEye
-                                        size={20}
+                                        size={16}
                                         className="text-blue-600 cursor-pointer hover:text-blue-800 transition-colors"
                                         onClick={() => {
                                             GetTlvRevisionLog(row.original.auto_id);
@@ -468,7 +492,7 @@ const TLVRevisionDepotApproval1 = () => {
                                     <Tooltip label="Download" position="top" withArrow>
                                         <a href={downloadLink} target="_blank" rel="noopener noreferrer">
                                             <IconDownload
-                                                size={20}
+                                                size={16}
                                                 className="text-yellow-600 cursor-pointer hover:text-yellow-800 transition-colors"
                                             />
                                         </a>
@@ -590,7 +614,7 @@ const TLVRevisionDepotApproval1 = () => {
                 <CommonFilterComponent selectBoxData={selectBoxData} filterData={filterData} setFilterData={setFilterData} handleSearch={handleSearch} />
             </div>
 
-            <div className="mb-2 p-pl-table-item">
+            <div className="mb-2 p-pl-table-item tlv-compact-table">
                 <MantineReactTable table={table} />
             </div>
 
@@ -623,7 +647,7 @@ const TLVRevisionDepotApproval1 = () => {
                                             </button>
                                         </div>
                                     </div>
-                                    <div className="px-3 pt-2">
+                                    <div className="px-3 pt-2 tlv-compact-table">
                                         <div className="table-responsive pb-2">
                                             <BesicDetailTable data={tlvLogData} />
                                         </div>
